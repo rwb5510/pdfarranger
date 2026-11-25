@@ -211,6 +211,7 @@ class Document:
         self.undomanager = None
         self.iconview = None
         self.sw = None
+        self.sw_width = 0
         self.cellthmb = None
         self.pdfqueue = []
         self.metadata = {}
@@ -393,6 +394,8 @@ class Document:
         self.iconview.connect('size_allocate', self.iv_size_allocate)
 
         self.sw.add(self.iconview)
+        self.sw_width = 0
+        self.sw.connect('size_allocate', self.sw_size_allocate)
 
         vscrollbar = self.sw.get_vscrollbar()
         vscrollbar.connect('value_changed', self.vscrollbar_value_changed)
@@ -936,6 +939,18 @@ class Document:
             sw_vadj.set_value(self.vadj_percent * vadj_range + lower_limit)
             self.vadj_percent = None
         return None
+
+    def sw_size_allocate(self, _sw, allocation):
+        """Recompute columns when the page area width changes.
+
+        The window moves the page area between containers for tabs and side
+        by side, so its width can change while the window size does not.
+        """
+        if allocation.width == self.sw_width:
+            return
+        self.sw_width = allocation.width
+        if len(self.model) > 0:
+            GObject.idle_add(self.update_iconview_geometry)
 
     def iv_size_allocate(self, _iconview, _allocation):
         self.hide_horizontal_scrollbar()

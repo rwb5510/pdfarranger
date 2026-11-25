@@ -268,6 +268,7 @@ class ArrangerWindow:
         event_box.set_visible_window(False)
         label = Gtk.Label()
         label.set_name("pdfarranger-tab-label")
+        label.get_accessible().set_description(_("Document tab"))
         event_box.add(label)
 
         event_box.drag_source_set(
@@ -633,6 +634,11 @@ class ArrangerWindow:
 
         # Update page area and split view
         self.set_split_from_model()
+        # Rebuilding the panes detaches the page views, which drops keyboard
+        # focus. Give it back so navigation keys and Shift+F10 work.
+        iconview = getattr(focused, 'iconview', None)
+        if iconview is not None and self.window and self.window.get_focus() is None:
+            iconview.grab_focus()
 
         if self.window:
             act_split = self.window.lookup_action('side-by-side')

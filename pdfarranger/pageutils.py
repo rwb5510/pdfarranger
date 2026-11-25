@@ -336,6 +336,22 @@ class BaseDialog(Gtk.Dialog):
             buttons=buttons,
         )
         self.set_default_response(Gtk.ResponseType.OK)
+        self.connect("response", self._commit_spin_buttons)
+
+    def _commit_spin_buttons(self, _dialog, _response):
+        """Commit text typed into spin buttons before the dialog is read.
+
+        A spin button parses its text only on activate or focus-out. If the
+        dialog window is not active when OK is clicked, no focus-out event
+        arrives, get_value() returns the old value and the typed one is lost.
+        """
+        pending = [self]
+        while pending:
+            widget = pending.pop()
+            if isinstance(widget, Gtk.SpinButton):
+                widget.update()
+            elif isinstance(widget, Gtk.Container):
+                pending.extend(widget.get_children())
 
 
 class ScaleDialog(BaseDialog):
