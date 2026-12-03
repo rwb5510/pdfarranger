@@ -204,6 +204,20 @@ class PdfArrangerTest(unittest.TestCase):
             if a.name in ["__main__.py", "pdfarranger", "com.github.jeromerobert.pdfarranger"]
         ]
 
+    @staticmethod
+    def _click_menu_item(item):
+        """Click a menu item with the mouse.
+
+        dogtail 1.0 clicks menu items with the AT-SPI "click" action. When
+        the item opens a modal dialog, Gtk.Dialog.run() runs inside that
+        D-Bus call, so the application stops answering AT-SPI until the
+        dialog closes. A real mouse click returns at once.
+        """
+        from dogtail import rawinput
+        x = item.position[0] + item.size[0] / 2
+        y = item.position[1] + item.size[1] / 2
+        rawinput.click(x, y)
+
     def _mainmenu(self, action):
         mainmenu = self._app().child(roleName="toggle button", name="Menu")
         mainmenu.grabFocus()
@@ -213,7 +227,7 @@ class PdfArrangerTest(unittest.TestCase):
             for submenu in action[:-1]:
                 mainmenu.menu(submenu).point()
             action = action[-1]
-        mainmenu.menuItem(action).click()
+        self._click_menu_item(mainmenu.menuItem(action))
 
     def _wait_cond(self, cond):
         c = 0
@@ -335,7 +349,7 @@ class PdfArrangerTest(unittest.TestCase):
             action = action[-1]
         button = popupmenu.menuItem(action)
         self._wait_cond(lambda: button.sensitive)
-        button.click()
+        self._click_menu_item(button)
 
     def _process(self):
         return self.__class__.pdfarranger.process
