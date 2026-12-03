@@ -204,6 +204,20 @@ class PdfArrangerTest(unittest.TestCase):
             if a.name in ["__main__.py", "pdfarranger", "com.github.jeromerobert.pdfarranger"]
         ]
 
+    @staticmethod
+    def _click_menu_item(item):
+        """Click a menu item with the mouse.
+
+        dogtail 1.0 clicks menu items with the AT-SPI "click" action. When
+        the item opens a modal dialog, Gtk.Dialog.run() runs inside that
+        D-Bus call, so the application stops answering AT-SPI until the
+        dialog closes. A real mouse click returns at once.
+        """
+        from dogtail import rawinput
+        x = item.position[0] + item.size[0] / 2
+        y = item.position[1] + item.size[1] / 2
+        rawinput.click(x, y)
+
     def _mainmenu(self, action):
         mainmenu = self._app().child(roleName="toggle button", name="Menu")
         mainmenu.grabFocus()
@@ -213,7 +227,7 @@ class PdfArrangerTest(unittest.TestCase):
             for submenu in action[:-1]:
                 mainmenu.menu(submenu).point()
             action = action[-1]
-        mainmenu.menuItem(action).click()
+        self._click_menu_item(mainmenu.menuItem(action))
 
     def _wait_cond(self, cond):
         c = 0
@@ -315,11 +329,11 @@ class PdfArrangerTest(unittest.TestCase):
         return self._find_by_role("icon", viewport)
 
     def _tab_labels(self):
+        """Tab labels, found by the accessible description set in window.py"""
         return [
             node
             for node in self._find_by_role("label")
-            if (hasattr(node, "name") and node.name == "pdfarranger-tab-label")
-            or (callable(getattr(node, "get_name", None)) and node.get_name() == "pdfarranger-tab-label")
+            if node.description == "Document tab"
         ]
 
     def _popupmenu(self, page, action):
@@ -335,7 +349,7 @@ class PdfArrangerTest(unittest.TestCase):
             action = action[-1]
         button = popupmenu.menuItem(action)
         self._wait_cond(lambda: button.sensitive)
-        button.click()
+        self._click_menu_item(button)
 
     def _process(self):
         return self.__class__.pdfarranger.process
@@ -976,6 +990,8 @@ class TestBatch09(PdfArrangerTest):
 
     def test_04_quit(self):
         """Close the second tab"""
+        # Without a window manager, focus does not return after the file chooser
+        self._app().child(roleName="layered pane").grabFocus()
         self._app().keyCombo("<ctrl>w")
         self._wait_cond(lambda: len(self._tab_labels()) == 1)
         self.assertEqual(len(self._apps()), 1)
@@ -1291,10 +1307,14 @@ class TestBatch17(PdfArrangerTest):
         one = len(self._icons())
         self.assertGreater(one, 0)
         self._quit()
+        # A launch before the old process exits would hand off to it
+        self._process().wait(timeout=22)
         self._start(["tests/test.pdf", "tests/test.pdf"])
         self._wait_cond(lambda: len(self._icons()) == one * 2)
         self.assertEqual(len(self._apps()), 1)
         self.assertEqual(len(self._tab_labels()), 1)
+        # Merging two files is an unsaved change
+        self._quit_without_saving()
 
     def test_02_new_tab_and_import_do_not_change_the_first_tab(self):
         self._start(["tests/test.pdf"])
@@ -1307,14 +1327,19 @@ class TestBatch17(PdfArrangerTest):
         self._wait_cond(lambda: len(self._icons()) == one)
 
     def test_03_close_clean_second_tab(self):
+        # Without a window manager, focus does not return after the file chooser
+        self._app().child(roleName="layered pane").grabFocus()
         self._app().keyCombo("<ctrl>w")
         self._wait_cond(lambda: len(self._tab_labels()) == 1)
 
     def test_04_side_by_side(self):
         self._mainmenu("New Tab")
-        self._import_file("tests/test.pdf", open_action=False)
+        filechooser = self._import_file("tests/test.pdf", open_action=False)
+        self._wait_cond(lambda: filechooser.dead)
         self._mainmenu(["View", "Side by Side"])
-        self._wait_cond(lambda: len(self._find_by_role("icon view")) == 2)
+        self._wait_cond(lambda: len(self._find_by_role("layered pane")) == 2)
 
     def test_05_quit(self):
-        self._quit_without_saving()
+        # Both tabs were opened or imported into empty tabs, so nothing is unsaved
+        self._quit()
+        self._process().wait(timeout=22)
