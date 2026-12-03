@@ -158,6 +158,9 @@ def get_target_name(suffix):
 msi_options = dict(
     output_name=get_target_name('installer.msi'),
     upgrade_code='{ab1752a6-575c-42e1-a261-b85cb8a6b524}',
+    # Install for all users into Program Files. A per-user MSI would go to
+    # AppData and would not upgrade an earlier all-users install.
+    all_users=True,
     extensions=[{
         "extension": "pdf",
         "verb": "open",
