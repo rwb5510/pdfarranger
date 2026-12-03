@@ -1,5 +1,6 @@
 pdfarranger/pdfarranger.py
 pdfarranger/metadata.py
 pdfarranger/pageutils.py
+pdfarranger/window.py
 data/pdfarranger.ui
 data/menu.ui
