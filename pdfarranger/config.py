@@ -265,6 +265,12 @@ class Config(object):
     def set_auto_rotate(self, enabled):
         self.data.set('print-settings', 'auto-rotate', str(enabled))
 
+    def print_as_images(self):
+        return self.data.getboolean('print-settings', 'print-as-images', fallback=False)
+
+    def set_print_as_images(self, enabled):
+        self.data.set('print-settings', 'print-as-images', str(enabled))
+
     def image_ppi(self):
         return self.data.getint('image-export', 'image-ppi', fallback=150)
 
@@ -347,7 +353,7 @@ class Config(object):
         frame2.add(hbox2)
         d.vbox.pack_start(frame2, False, False, 8)
         frame3 = Gtk.Frame(label=_("Printing"), margin=3)
-        psettings = PrintSettingsWidget(self.scale_mode(), self.auto_rotate())
+        psettings = PrintSettingsWidget(self.scale_mode(), self.auto_rotate(), self.print_as_images())
         frame3.add(psettings)
         d.vbox.pack_start(frame3, False, False, 8)
         if self.has_pikepdf8:
@@ -417,6 +423,7 @@ class Config(object):
                 self.set_start_with_empty(not cb_retain.get_active())
             self.set_scale_mode(psettings.get_scale_mode())
             self.set_auto_rotate(psettings.get_auto_rotate())
+            self.set_print_as_images(psettings.get_print_as_images())
             self.set_image_ppi(sb_image_ppi.get_value_as_int())
             self.set_optimize(cb_optimize.get_active())
             self.set_greyscale(cb_greyscale.get_active())

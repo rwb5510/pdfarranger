@@ -36,11 +36,13 @@ class ExtractionTests(unittest.TestCase):
         self.assertEqual(calls, [('undo', 1, 2, 3), ('redo', 1, 2, 3)])
 
     def test_print_operation_gets_application_config(self):
-        config = SimpleNamespace(scale_mode=lambda: 'PRINTABLE', auto_rotate=lambda: False)
+        config = SimpleNamespace(scale_mode=lambda: 'PRINTABLE', auto_rotate=lambda: False,
+                                 print_as_images=lambda: True)
         doc = document.Document(SimpleNamespace(config=config), 1)
         doc.iconview = SimpleNamespace(get_selected_items=lambda: [])
         operation = document.exporter.PrintOperation(doc)
         self.assertEqual(operation.scale_mode, 'PRINTABLE')
+        self.assertTrue(operation.print_as_images)
 
     def test_password_action_signature_and_dialog(self):
         host = window.ArrangerWindow.__new__(window.ArrangerWindow)

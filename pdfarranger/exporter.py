@@ -15,6 +15,8 @@
 # 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 
+import cairo
+import math
 import pikepdf
 import os
 import traceback
@@ -543,7 +545,7 @@ def num_pages(filepath):
 
 
 class PrintSettingsWidget(Gtk.Grid):
-    def __init__(self, scale_mode, auto_rotate):
+    def __init__(self, scale_mode, auto_rotate, print_as_images=False):
         super().__init__(margin=0, row_spacing=6, column_spacing=12, border_width=3)
         lbl = Gtk.Label(_("Scale mode:"), margin=0)
         self.combo = Gtk.ComboBoxText(margin=0)
@@ -553,9 +555,15 @@ class PrintSettingsWidget(Gtk.Grid):
         self.combo.set_active_id(scale_mode)
         self.cb = Gtk.CheckButton(label=_("Auto Rotate"), margin=0)
         self.cb.set_active(auto_rotate)
+        self.cb_images = Gtk.CheckButton(label=_("Print Pages as Images"), margin=0)
+        self.cb_images.set_active(print_as_images)
+        self.cb_images.set_tooltip_text(
+            _("Use this when a printer or PDF printer leaves out images or prints blank pages. "
+              "Printing is slower, and text in a printed PDF cannot be selected."))
         self.attach(lbl, 0, 1, 1, 1)
         self.attach(self.combo, 1, 1, 2, 1)
         self.attach(self.cb, 0, 2, 2, 1)
+        self.attach(self.cb_images, 0, 3, 2, 1)
         self.show_all()
 
     def get_scale_mode(self):
@@ -563,6 +571,67 @@ class PrintSettingsWidget(Gtk.Grid):
 
     def get_auto_rotate(self):
         return self.cb.get_active()
+
+    def get_print_as_images(self):
+        return self.cb_images.get_active()
+
+
+# Pages printed as images are rendered at this resolution, and never larger
+# than PRINT_IMAGE_MAX_PIXELS, so that a poster-sized page cannot exhaust memory.
+PRINT_IMAGE_DPI = 300
+PRINT_IMAGE_MAX_PIXELS = 50_000_000
+
+
+def print_image_scale(width, height, dpi=PRINT_IMAGE_DPI, max_pixels=PRINT_IMAGE_MAX_PIXELS):
+    """Pixels per point for printing a width x height (points) page as an image."""
+    scale = dpi / 72
+    area = width * height
+    if area > 0 and area * scale * scale > max_pixels:
+        scale = math.sqrt(max_pixels / area)
+    return scale
+
+
+def render_page_bitmap(page):
+    """Render a Poppler page to an opaque RGB24 image surface.
+
+    Returns (surface, scale), where scale is pixels per point.
+    """
+    width, height = page.get_size()
+    scale = print_image_scale(width, height)
+    image = cairo.ImageSurface(cairo.FORMAT_RGB24,
+                               max(1, math.ceil(width * scale)),
+                               max(1, math.ceil(height * scale)))
+    image_cr = cairo.Context(image)
+    image_cr.set_source_rgb(1, 1, 1)
+    image_cr.paint()
+    image_cr.scale(scale, scale)
+    page.render_for_printing(image_cr)
+    image.flush()
+    # The fourth byte of an RGB24 pixel is unused, and Poppler leaves it at 0
+    # wherever it draws an embedded image. Windows sends it on in a 32-bit
+    # bitmap, and PDFCreator 6.4 reads it as alpha, so those pixels vanish.
+    data = image.get_data()
+    pixels = bytearray(data)
+    unused = 3 if sys.byteorder == 'little' else 0
+    pixels[unused::4] = b'\xff' * (len(pixels) // 4)
+    data[:] = pixels
+    image.mark_dirty()
+    return image, scale
+
+
+def render_page_as_image(page, cr):
+    """Draw a Poppler page onto cr as a single opaque bitmap.
+
+    Some Windows printer drivers drop the images cairo sends them, which leaves
+    scanned pages blank (seen with PDFCreator 6.4). They do keep one opaque
+    bitmap covering the page.
+    """
+    image, scale = render_page_bitmap(page)
+    cr.save()
+    cr.scale(1 / scale, 1 / scale)
+    cr.set_source_surface(image, 0, 0)
+    cr.paint()
+    cr.restore()
 
 
 def get_in_memory_poppler_doc(pages, pdfqueue):
@@ -597,17 +666,19 @@ class PrintOperation(Gtk.PrintOperation):
         self.message = self.MESSAGE
         self.scale_mode = self.app.config.scale_mode()
         self.auto_rotate = self.app.config.auto_rotate()
+        self.print_as_images = self.app.config.print_as_images()
         self.set_use_full_page(self.scale_mode != 'PRINTABLE')
         self.snums = [p.get_indices() for p in reversed(app.iconview.get_selected_items())]
         self.set_has_selection(len(self.snums) > 0)
 
     def create_custom_widget(self, operation):
         self.set_custom_tab_label(_("Page Handling"))
-        return PrintSettingsWidget(self.scale_mode, self.auto_rotate)
+        return PrintSettingsWidget(self.scale_mode, self.auto_rotate, self.print_as_images)
 
     def custom_widget_apply(self, operation, widget):
         self.scale_mode = widget.get_scale_mode()
         self.auto_rotate = widget.get_auto_rotate()
+        self.print_as_images = widget.get_print_as_images()
         self.set_use_full_page(self.scale_mode != 'PRINTABLE')
 
     def request_page_setup(self, operation, print_ctx, page_num, setup):
@@ -637,6 +708,7 @@ class PrintOperation(Gtk.PrintOperation):
         self.message = self.MESSAGE
         self.app.config.set_scale_mode(self.scale_mode)
         self.app.config.set_auto_rotate(self.auto_rotate)
+        self.app.config.set_print_as_images(self.print_as_images)
 
     def draw_page(self, operation, print_ctx, page_num, print_data):
         cairo_ctx = print_ctx.get_cairo_context()
@@ -667,7 +739,10 @@ class PrintOperation(Gtk.PrintOperation):
         cairo_ctx.translate(dx / 2, dy / 2)
 
         page = self.temp_doc.get_page(page_num)
-        page.render_for_printing(cairo_ctx)
+        if self.print_as_images:
+            render_page_as_image(page, cairo_ctx)
+        else:
+            page.render_for_printing(cairo_ctx)
 
     def run(self):
         result = super().run(Gtk.PrintOperationAction.PRINT_DIALOG, self.app.window)
