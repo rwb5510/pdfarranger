@@ -24,6 +24,10 @@ jobs:
       run: desktop-file-validate $HOME/.local/share/applications/com.github.jeromerobert.pdfarranger.desktop
     - name: Dogtail Tests and Coverage
       run: python3 -X tracemalloc -u -m unittest -v -f tests.test
+    - name: Session Tests
+      run: PYTHONPATH=tests/nogi python3 -m unittest -v -f tests.test_session
+    - name: PR Regression and Print Tests
+      run: xvfb-run -a python3 -m unittest -v -f tests.test_pr_regressions tests.test_print
     - name: Exporter Tests and Coverage
       run: python3 -m coverage run --data-file=.coverage.exporter -m unittest -v -f tests.test_exporter
     - name: Exporter Outlines Tests and Coverage
@@ -50,6 +54,10 @@ jobs:
       run: pip3 install -v .[image] coverage && pip3 install -v --ignore-installed pytest
     - name: Dogtail Tests and Coverage
       run: python3 -X tracemalloc -u -m unittest -v -f tests.test
+    - name: Session Tests
+      run: PYTHONPATH=tests/nogi python3 -m unittest -v -f tests.test_session
+    - name: PR Regression and Print Tests
+      run: xvfb-run -a python3 -m unittest -v -f tests.test_pr_regressions tests.test_print
     - name: Exporter Tests and Coverage
       run: python3 -m coverage run --data-file=.coverage.exporter -m unittest -v -f tests.test_exporter
     - name: Exporter Outlines Tests and Coverage
