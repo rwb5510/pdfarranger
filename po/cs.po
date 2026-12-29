@@ -1034,3 +1034,13 @@ msgstr "stránka"
 #: pdfarranger/pdfarranger.py:1088
 msgid "untitled"
 msgstr "nepojmenovaný"
+
+msgid "Generate Booklet"
+msgstr "Vytvořit brožuru"
+
+#, python-format
+msgid "It uses libqpdf %s, pikepdf %s, GTK %s and Python %s."
+msgstr "Používá libqpdf %s, pikepdf %s, GTK %s and Python %s."
+
+msgid "Zoom _Fit"
+msgstr "Přizpůsobit _velikost"

@@ -1033,3 +1033,13 @@ msgstr "side"
 #: pdfarranger/pdfarranger.py:1088
 msgid "untitled"
 msgstr "unavngivet"
+
+msgid "Generate Booklet"
+msgstr "Generer Hæfte"
+
+#, python-format
+msgid "It uses libqpdf %s, pikepdf %s, GTK %s and Python %s."
+msgstr "Programmet anvender %s, pikepdf %s, GTK %s og Python %s."
+
+msgid "Zoom _Fit"
+msgstr "_Tilpas Zoom"

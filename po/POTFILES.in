@@ -2,6 +2,7 @@ pdfarranger/pdfarranger.py
 pdfarranger/metadata.py
 pdfarranger/pageutils.py
 pdfarranger/window.py
+pdfarranger/document.py
 pdfarranger/exporter.py
 data/pdfarranger.ui
 data/menu.ui

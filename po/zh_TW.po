@@ -1033,3 +1033,13 @@ msgstr "頁面"
 #: pdfarranger/pdfarranger.py:1073
 msgid "untitled"
 msgstr "未命名"
+
+msgid "Generate Booklet"
+msgstr "製作小冊子"
+
+#, python-format
+msgid "It uses libqpdf %s, pikepdf %s, GTK %s and Python %s."
+msgstr "它使用 libqpdf %s, pikepdf %s, GTK %s 及 Python %s。"
+
+msgid "Zoom _Fit"
+msgstr "縮放至符合視窗(_F)"

@@ -1070,3 +1070,6 @@ msgstr "sayfa"
 #: pdfarranger/pdfarranger.py:1073
 msgid "untitled"
 msgstr "başlıksız"
+
+msgid "Retain document-level information of the first opened file"
+msgstr "İlk açılan dosyanın belge düzeyi bilgisini tut"

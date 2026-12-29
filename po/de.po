@@ -1048,3 +1048,9 @@ msgstr "Seite"
 #: pdfarranger/pdfarranger.py:1088
 msgid "untitled"
 msgstr "unbenannt"
+
+msgid "Retain document-level information of the first opened file"
+msgstr "Dokumentinformationen der zuerst geöffneten Datei beibehalten"
+
+msgid "Zoom _Fit"
+msgstr "Zoom _einpassen"
