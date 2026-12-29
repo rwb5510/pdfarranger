@@ -67,6 +67,12 @@ Page drags move on Windows unless Ctrl is held (`page_drag_action_is_move`). On 
 
 Do not add a preference that restores one process per document. Do not restore tabs across restarts unless that work is requested. Do not add a third pane.
 
+## Printing on Windows
+
+Keep the **Print Pages as Images** option (`print-as-images` under `[print-settings]`, `exporter.render_page_as_image`, `tests/test_print.py`). PDFCreator 6.4.0 reads the unused fourth byte of 32-bit bitmap pixels as transparency. Poppler leaves it 0 for embedded images, so scanned pages print blank and other pages lose their images. The option draws each page as one opaque 300 dpi bitmap. It is slower, and text in a printed PDF cannot be selected.
+
+It is off by default, so a fresh `config.ini` (seen after a reinstall) brings the blank pages back: check the setting before looking for a code bug. The Windows 11 print dialog does not show the app's print tab, so Preferences must keep this control. A port of the print code, such as GTK 4, must keep both.
+
 ## When you change behavior
 
 Put a new open, close, drop, tab, or pane rule in `session.py` and cover it in `tests/test_session.py` without importing GTK. Call that function from `window.py` or `document.py`. Guard new UI code with the existing `Gtk is None` pattern so those modules still import in tests.
