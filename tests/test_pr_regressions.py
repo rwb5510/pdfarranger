@@ -53,7 +53,7 @@ class ExtractionTests(unittest.TestCase):
         tree = ast.parse(textwrap.dedent(inspect.getsource(window.ArrangerWindow._ArrangerWindow__create_actions)))
         node = next(n for n in ast.walk(tree) if isinstance(n, ast.Lambda) and isinstance(n.body, ast.Call) and any(isinstance(a, ast.Constant) and a.value == 'password_setup' for a in n.body.args))
         action = eval(compile(ast.Expression(node), '<password-action>', 'eval'), {'self': host})
-        with patch.object(document, 'EncryptionPasswordDialog', create=True) as dialog:
+        with patch.object(pdfarranger, 'EncryptionPasswordDialog') as dialog:
             dialog.return_value.get_password.return_value = 'secret'
             action(None, SimpleNamespace(get_boolean=lambda: True))
         doc.set_password.assert_called_once_with('secret')

@@ -34,6 +34,8 @@ jobs:
       run: python3 -m coverage run --data-file=.coverage.exporter_outlines -m pytest -v tests/test_exporter_outlines.py
     - name: Core Tests and Coverage
       run: python3 -m coverage run --data-file=.coverage.core -m unittest -v -f tests.test_core
+    - name: Layout Tests
+      run: python3 -m unittest -v -f tests.test_layout
     # Convert to lcov so the reports can be combined
     - name: Convert to lcov
       run: python3 -m coverage combine && python3 -m coverage lcov
@@ -64,6 +66,8 @@ jobs:
       run: python3 -m coverage run --data-file=.coverage.exporter_outlines -m pytest -v tests/test_exporter_outlines.py
     - name: Core Tests and Coverage
       run: python3 -m coverage run --data-file=.coverage.core -m unittest -v -f tests.test_core
+    - name: Layout Tests
+      run: python3 -m unittest -v -f tests.test_layout
     - name: Convert to lcov
       run: python3 -m coverage combine && python3 -m coverage lcov
     - uses: actions/upload-artifact@v7

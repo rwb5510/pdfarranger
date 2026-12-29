@@ -1009,7 +1009,7 @@ class ArrangerWindow:
         file_type_list = ['all', 'pdf']
         if len(img2pdf_supported_img) > 0:
             file_type_list = ['all', 'img2pdf', 'pdf']
-        filter_list = Document._Document__create_filters(file_type_list)
+        filter_list = Document._PageOperations__create_filters(file_type_list)
         for f in filter_list:
             chooser.add_filter(f)
 
