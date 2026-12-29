@@ -59,7 +59,11 @@ jobs:
     - name: Session Tests
       run: PYTHONPATH=tests/nogi python3 -m unittest -v -f tests.test_session
     - name: PR Regression and Print Tests
-      run: xvfb-run -a python3 -m unittest -v -f tests.test_pr_regressions tests.test_print
+      # This container has Xvfb but no xvfb-run
+      run: |
+        Xvfb :99 &
+        sleep 2
+        DISPLAY=:99 python3 -m unittest -v -f tests.test_pr_regressions tests.test_print
     - name: Exporter Tests and Coverage
       run: python3 -m coverage run --data-file=.coverage.exporter -m unittest -v -f tests.test_exporter
     - name: Exporter Outlines Tests and Coverage
